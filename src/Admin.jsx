@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import Reportes from "./Reportes";
+import AdminTienda from "./AdminTienda";
 
 const CATS = ["Aires split", "Aires de ventana", "Neveras", "Lavadoras", "Secadoras", "Otros"];
 const SERV = ["Instalación", "Mantenimiento", "Reparación", "Diagnóstico", "Otros"];
@@ -42,6 +43,7 @@ function Gestor({ tabla, tipo, cats }) {
     if (error) { setMsg(error.message); return; }
     setF(vacio); setImg(null); setEd(null); form.reset(); setMsg("Guardado"); c();
   }
+  async function aTienda(p) { await supabase.from(tabla).update({ tipo: "marketplace" }).eq("id", p.id); c(); }
   function editar(p) {
     setEd(p);
     setF({ nombre: p.nombre, categoria: p.categoria, descripcion: p.descripcion || "", precio: p.precio || "" });
@@ -78,6 +80,7 @@ function Gestor({ tabla, tipo, cats }) {
             <div><b>{p.nombre}</b><div className="text-xs text-slate-400">{p.categoria} · {p.precio || "Sin precio"}</div></div>
           </div>
           <div className="flex gap-2">
+            {tipo === "catalogo" && <button className={btn} onClick={() => aTienda(p)}>A tienda</button>}
             <button className={btn} onClick={() => editar(p)}>Editar</button>
             <button className={btn} onClick={() => borrar(p)}>Eliminar</button>
           </div>
@@ -146,7 +149,7 @@ export default function Admin({ salir }) {
   const [tab, setTab] = useState("Catálogo");
   const V = {
     "Catálogo": <Gestor key="c" tabla="productos" tipo="catalogo" cats={CATS} />,
-    Tienda: <Gestor key="t" tabla="productos" tipo="marketplace" cats={CATS} />,
+    Tienda: <AdminTienda key="t" />,
     Servicios: <Gestor key="s" tabla="servicios" cats={SERV} />,
     Solicitudes: <Solicitudes />,
     Trabajos: <Trabajos />,

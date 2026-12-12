@@ -5,6 +5,7 @@ import Admin from "./Admin";
 import Login from "./Login";
 import Footer from "./Legal";
 import SolicitudNueva, { preguntar } from "./Solicitud";
+import { Tarjeta } from "./Tarjeta";
 
 const ease = [0.22, 1, 0.36, 1];
 const ICONO = { "Aires split": "🌬️", "Aires de ventana": "🌬️", Neveras: "🧊", Lavadoras: "🫧", Secadoras: "♨️", "Instalación": "🔧", Mantenimiento: "🧰", "Reparación": "🛠️", "Diagnóstico": "🔍" };
@@ -89,31 +90,6 @@ function Hero() {
   );
 }
 
-function Tarjeta({ p, i, boton, accion, oscuro }) {
-  return (
-    <motion.article
-      initial={{ clipPath: "inset(0 0 100% 0)", y: 40 }}
-      whileInView={{ clipPath: "inset(0 0 0% 0)", y: 0 }}
-      viewport={{ once: true, margin: "-60px" }}
-      transition={{ duration: 0.8, delay: (i % 3) * 0.1, ease }}
-      className={"group rounded-3xl overflow-hidden flex flex-col h-full " + (oscuro ? "bg-[#101214] text-[#f1ece1]" : "bg-white text-[#101214]")}
-    >
-      <div className="h-48 overflow-hidden grid place-items-center text-6xl bg-[#ff5a1f]/20">
-        {p.imagen_url ? <img src={p.imagen_url} alt={p.nombre} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" /> : ICONO[p.categoria] || "🛠️"}
-      </div>
-      <div className="p-5 flex flex-col flex-1">
-        <span className="text-xs font-bold text-[#ff5a1f]">{p.categoria}</span>
-        <h3 className="font-display text-2xl mt-1">{p.nombre}</h3>
-        <p className="text-sm opacity-70 mt-1 flex-1">{p.descripcion}</p>
-        <div className="flex justify-between items-center mt-4 gap-3">
-          <b className="text-xl">{p.precio || "Consultar"}</b>
-          <button onClick={() => accion(p)} className="px-4 py-2 rounded-full bg-[#ff5a1f] text-[#101214] text-sm font-bold">{boton}</button>
-        </div>
-      </div>
-    </motion.article>
-  );
-}
-
 // Servicios: la sección se queda fija y al bajar las tarjetas avanzan hacia el lado
 function Servicios() {
   const l = useDatos("servicios");
@@ -146,7 +122,7 @@ function Servicios() {
             <motion.div ref={row} style={{ x }} className="relative flex gap-6 px-6 w-max mt-8 will-change-transform">
               {l.map((s, n) => (
                 <div key={s.id} className="w-[78vw] md:w-[30vw] shrink-0">
-                  <Tarjeta p={s} i={n} oscuro boton="Solicitar" accion={(v) => preguntar({ nombre: v.nombre, categoria: "Servicio" })} />
+                  <Tarjeta p={s} i={n} oscuro anim={false} boton="Solicitar" accion={(v) => preguntar({ nombre: v.nombre, categoria: "Servicio" })} />
                 </div>
               ))}
             </motion.div>
@@ -206,7 +182,7 @@ function Tienda() {
           <div className="mt-10 flex gap-5 overflow-x-auto snap-x snap-mandatory px-6 pb-6 sin-barra">
             {l.map((x, n) => (
               <div key={x.id} className="snap-center shrink-0 w-[78vw] md:w-[26rem]">
-                <Tarjeta p={x} i={n} oscuro boton="Comprar" accion={(v) => preguntar({ nombre: v.nombre, categoria: "Compra en tienda" })} />
+                <Tarjeta p={x} i={n} oscuro anim={false} boton="Comprar" accion={(v) => preguntar({ nombre: v.nombre, categoria: "Compra en tienda" })} />
               </div>
             ))}
           </div>
