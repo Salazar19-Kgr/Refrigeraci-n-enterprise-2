@@ -21,6 +21,17 @@ function useDatos(tabla, tipo) {
   return l;
 }
 
+function Pista({ texto, estilo }) {
+  return (
+    <motion.div style={estilo} className="absolute bottom-6 inset-x-0 flex justify-center pointer-events-none z-10">
+      <div className="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold bg-black/70 text-[#f1ece1] border border-white/15">
+        {texto}
+        <svg className="animate-bounce" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12l7 7 7-7" /></svg>
+      </div>
+    </motion.div>
+  );
+}
+
 function Progreso() {
   const { scrollYProgress } = useScroll();
   const x = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
@@ -51,6 +62,7 @@ function Hero() {
   const disco = useTransform(p, [0, 1], [0.12, 3.4]);
   const ty = useTransform(p, [0, 1], ["0%", "-35%"]);
   const op = useTransform(p, [0, 0.55], [1, 0]);
+  const pistaOp = useTransform(p, [0, 0.08], [1, 0]);
   return (
     <section ref={ref} id="inicio" className="relative h-[190vh] bg-[#101214]">
       <div className="sticky top-0 h-[100svh] overflow-hidden flex items-center px-6">
@@ -71,6 +83,7 @@ function Hero() {
             <a href="#servicios" className="px-7 py-3 rounded-full border border-white/30">Ver servicios</a>
           </div>
         </motion.div>
+        <Pista texto="Baja para descubrir" estilo={{ opacity: pistaOp }} />
       </div>
     </section>
   );
@@ -109,6 +122,7 @@ function Servicios() {
   const [dx, setDx] = useState(0);
   const { scrollYProgress: p } = useScroll({ target: box, offset: ["start start", "end end"] });
   const x = useTransform(p, [0, 1], [0, -dx]);
+  const pistaOp = useTransform(p, [0, 0.05], [1, 0]);
   const fantasma = useTransform(p, [0, 1], ["8%", "-35%"]);
   useEffect(() => {
     if (!l || !row.current) return;
@@ -120,6 +134,7 @@ function Servicios() {
   return (
     <section id="servicios" ref={box} style={{ height: `calc(100svh + ${dx}px)` }} className="relative bg-[#ff5a1f] text-[#101214]">
       <div className="sticky top-0 h-[100svh] overflow-hidden flex flex-col justify-center">
+        <Pista texto="Sigue bajando: los servicios avanzan solos" estilo={{ opacity: pistaOp }} />
         <motion.div style={{ x: fantasma }} className="absolute top-16 left-0 font-display text-[24vw] leading-none whitespace-nowrap opacity-15 select-none pointer-events-none">Reparaciones</motion.div>
         <div className="relative px-6 max-w-6xl w-full mx-auto">
           <h2 className="font-display text-4xl md:text-6xl">Reparaciones con precio claro</h2>
@@ -153,6 +168,7 @@ function Catalogo() {
       <motion.div style={{ x: fantasma }} className="absolute top-8 left-0 font-display text-[22vw] leading-none whitespace-nowrap text-[#101214]/10 select-none pointer-events-none">Catálogo de equipos</motion.div>
       <div className="relative max-w-6xl mx-auto">
         <h2 className="font-display text-5xl md:text-7xl max-w-3xl">Equipos para tu hogar o negocio</h2>
+        <p className="mt-3 text-sm font-semibold opacity-70 max-w-md">Consejo: toca Consultar en cualquier equipo y te llevamos al formulario con el producto ya escrito.</p>
         {cats.length > 2 && (
           <div className="flex gap-2 flex-wrap mt-8">
             {cats.map((c) => <button key={c} onClick={() => setCat(c)} className={"px-4 py-1.5 rounded-full border-2 text-sm font-bold " + (cat === c ? "bg-[#101214] text-[#f1ece1] border-[#101214]" : "border-[#101214]/30")}>{c}</button>)}
@@ -182,6 +198,7 @@ function Tienda() {
       <div className="px-6 max-w-6xl mx-auto">
         <h2 className="font-display text-5xl md:text-7xl">Tienda oficial</h2>
         <p className="mt-2 font-semibold max-w-md">Solo productos de Refrigeración Enterprise, sin vendedores externos.</p>
+        {l && l.length > 1 && <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#101214] text-[#f1ece1] px-4 py-1.5 text-sm font-bold">Desliza hacia el lado para ver más <span className="animate-pulse">→</span></p>}
       </div>
       {!l ? <div className="px-6 mt-10"><div className="h-72 w-72 rounded-3xl bg-black/10 animate-pulse" /></div>
         : !l.length ? <p className="px-6 max-w-6xl mx-auto mt-10 font-semibold">Muy pronto publicaremos los productos de la tienda.</p>
@@ -254,6 +271,7 @@ export default function App() {
         <Catalogo />
         <Tienda />
         <div className="bg-[#101214]">
+          <p className="px-6 pt-20 max-w-xl mx-auto text-sm opacity-80">Consejo: cuéntanos la marca, el modelo y qué falla presenta tu equipo. Así te damos un diagnóstico más rápido.</p>
           <SolicitudNueva />
           <Resenas />
         </div>
