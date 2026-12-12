@@ -1,108 +1,15 @@
-import { useEffect, useState } from "react";
-import { motion, MotionConfig, useScroll, useSpring } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { motion, MotionConfig, useScroll, useSpring, useTransform } from "framer-motion";
 import { supabase } from "./supabase";
 import Admin from "./Admin";
 import Login from "./Login";
 import Footer from "./Legal";
 import SolicitudNueva, { preguntar } from "./Solicitud";
 
-const rev = {
-  initial: { opacity: 0, y: 36 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: "-60px" },
-  transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] },
-};
+const ease = [0.22, 1, 0.36, 1];
 const ICONO = { "Aires split": "🌬️", "Aires de ventana": "🌬️", Neveras: "🧊", Lavadoras: "🫧", Secadoras: "♨️", "Instalación": "🔧", Mantenimiento: "🧰", "Reparación": "🛠️", "Diagnóstico": "🔍" };
 const PALABRAS = ["Instalación", "Mantenimiento", "Reparación", "Tienda oficial"];
 const LINKS = [["servicios", "Servicios"], ["catalogo", "Catálogo"], ["tienda", "Tienda"]];
-
-// Cambia el tema de color según la sección que cruza el centro de la pantalla
-function useTema(dep) {
-  useEffect(() => {
-    const io = new IntersectionObserver(
-      (es) => es.forEach((e) => { if (e.isIntersecting) document.body.dataset.tema = e.target.dataset.tema || ""; }),
-      { rootMargin: "-45% 0px -45% 0px" }
-    );
-    document.querySelectorAll("[data-tema]").forEach((n) => io.observe(n));
-    return () => io.disconnect();
-  }, [dep]);
-}
-
-const Fondo = () => (
-  <div className="fondo"><div className="blob b1" /><div className="blob b2" /></div>
-);
-
-function Progreso() {
-  const { scrollYProgress } = useScroll();
-  const x = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
-  return <motion.div style={{ scaleX: x }} className="fixed top-0 inset-x-0 h-1 origin-left bg-cian z-50" />;
-}
-
-function Nav() {
-  return (
-    <nav className="fixed top-2 inset-x-0 z-40 flex justify-center px-3 pointer-events-none">
-      <div className="pointer-events-auto flex items-center gap-5 rounded-full px-5 py-2 text-sm backdrop-blur-md bg-black/40 border border-white/10">
-        <a href="#inicio" className="font-bold text-cian">Refrigeración Enterprise</a>
-        {LINKS.map(([h, t]) => <a key={h} href={"#" + h} className="hidden sm:block text-slate-300 hover:text-cian">{t}</a>)}
-        <a href="#solicitud" className="bg-cian text-black px-3 py-0.5 rounded-full font-semibold">Contacto</a>
-      </div>
-    </nav>
-  );
-}
-
-function Hero() {
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => setI((x) => (x + 1) % PALABRAS.length), 2400);
-    return () => clearInterval(t);
-  }, []);
-  return (
-    <section id="inicio" data-tema="" className="min-h-screen flex items-center px-6 pt-24">
-      <div className="max-w-5xl mx-auto">
-        <motion.h1
-          initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-          className="text-5xl md:text-8xl font-black leading-[1.02]"
-          style={{ backgroundImage: "linear-gradient(90deg,#fff 30%,rgb(var(--ac)))", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}
-        >
-          Tu equipo<br />en las mejores manos
-        </motion.h1>
-        <div className="h-10 mt-6 overflow-hidden text-2xl font-semibold text-cian">
-          <motion.span key={i} initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.4 }} className="block">{PALABRAS[i]}</motion.span>
-        </div>
-        <motion.div {...rev} className="mt-8 flex gap-3 flex-wrap">
-          <a href="#solicitud" className="px-7 py-3 rounded-full bg-cian text-black font-semibold glow">Solicitar servicio</a>
-          <a href="#servicios" className="px-7 py-3 rounded-full border border-white/25">Ver servicios</a>
-        </motion.div>
-        <div className="mt-12 flex gap-3 flex-wrap">
-          {["Diagnóstico preciso", "Repuestos originales", "Instalación profesional"].map((t, n) => (
-            <span key={t} className="chip" style={{ animationDelay: -n * 1.3 + "s" }}>{t}</span>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Marquee() {
-  const L = ["Instalación", "Mantenimiento", "Reparación", "Diagnóstico", "Tienda oficial", "Atención personalizada"];
-  return (
-    <div className="overflow-hidden py-5 border-y border-white/10">
-      <div className="marq">
-        {[...L, ...L].map((t, i) => <span key={i} className="text-xl font-bold text-white/40 whitespace-nowrap">{t} <span className="text-cian">✦</span></span>)}
-      </div>
-    </div>
-  );
-}
-
-function Seccion({ id, tema, titulo, sub, children }) {
-  return (
-    <section id={id} data-tema={tema} className="px-6 py-24 max-w-6xl mx-auto scroll-mt-16">
-      <motion.h2 {...rev} className="text-3xl md:text-5xl font-extrabold">{titulo}</motion.h2>
-      {sub && <motion.p {...rev} className="mt-3 text-slate-300 max-w-xl">{sub}</motion.p>}
-      {children}
-    </section>
-  );
-}
 
 function useDatos(tabla, tipo) {
   const [l, setL] = useState(null);
@@ -114,44 +21,180 @@ function useDatos(tabla, tipo) {
   return l;
 }
 
-function Tarjeta({ p, i, boton, accion }) {
+function Progreso() {
+  const { scrollYProgress } = useScroll();
+  const x = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
+  return <motion.div style={{ scaleX: x }} className="fixed top-0 inset-x-0 h-1 origin-left bg-cian z-50" />;
+}
+
+function Nav() {
   return (
-    <motion.article {...rev} transition={{ ...rev.transition, delay: Math.min(i, 5) * 0.07 }} whileHover={{ y: -6 }} className="card overflow-hidden flex flex-col">
-      <div className="h-44 grid place-items-center text-6xl" style={{ backgroundImage: "linear-gradient(135deg,rgb(var(--ac)/.35),rgb(var(--ac)/.05))" }}>
-        {p.imagen_url ? <img src={p.imagen_url} alt={p.nombre} loading="lazy" className="h-full w-full object-cover" /> : ICONO[p.categoria] || "🛠️"}
+    <nav className="fixed top-2 inset-x-0 z-40 flex justify-center px-3 pointer-events-none">
+      <div className="pointer-events-auto flex items-center gap-5 rounded-full px-5 py-2 text-sm backdrop-blur-md bg-black/60 border border-white/10">
+        <a href="#inicio" className="font-bold text-cian">Refrigeración Enterprise</a>
+        {LINKS.map(([h, t]) => <a key={h} href={"#" + h} className="hidden sm:block text-[#f1ece1]/80 hover:text-cian">{t}</a>)}
+        <a href="#solicitud" className="bg-cian text-black px-3 py-0.5 rounded-full font-semibold">Contacto</a>
+      </div>
+    </nav>
+  );
+}
+
+// Inicio: el titular sube por líneas y, al bajar, un círculo naranja crece hasta ser el fondo de la siguiente sección
+function Hero() {
+  const ref = useRef(null);
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setI((x) => (x + 1) % PALABRAS.length), 2400);
+    return () => clearInterval(t);
+  }, []);
+  const { scrollYProgress: p } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  const disco = useTransform(p, [0, 1], [0.12, 3.4]);
+  const ty = useTransform(p, [0, 1], ["0%", "-35%"]);
+  const op = useTransform(p, [0, 0.55], [1, 0]);
+  return (
+    <section ref={ref} id="inicio" className="relative h-[190vh] bg-[#101214]">
+      <div className="sticky top-0 h-[100svh] overflow-hidden flex items-center px-6">
+        <motion.div style={{ scale: disco, x: "-50%", y: "-50%" }} className="absolute left-1/2 top-[78%] w-[60vmax] h-[60vmax] rounded-full bg-[#ff5a1f]" />
+        <motion.div style={{ y: ty, opacity: op }} className="relative max-w-6xl mx-auto w-full">
+          <h1 className="font-display text-[clamp(3.6rem,14vw,11rem)] leading-[.92]">
+            {["Tu equipo", "en las", "mejores manos"].map((t, n) => (
+              <span key={t} className="block overflow-hidden pb-1">
+                <motion.span className="block" initial={{ y: "110%" }} animate={{ y: 0 }} transition={{ duration: 0.9, delay: 0.15 * n, ease }}>{t}</motion.span>
+              </span>
+            ))}
+          </h1>
+          <div className="h-10 mt-6 overflow-hidden text-2xl font-extrabold text-cian">
+            <motion.span key={i} initial={{ y: 28, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.4 }} className="block">{PALABRAS[i]}</motion.span>
+          </div>
+          <div className="mt-8 flex gap-3 flex-wrap">
+            <a href="#solicitud" className="px-7 py-3 rounded-full bg-cian text-black font-bold glow">Solicitar servicio</a>
+            <a href="#servicios" className="px-7 py-3 rounded-full border border-white/30">Ver servicios</a>
+          </div>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+function Tarjeta({ p, i, boton, accion, oscuro }) {
+  return (
+    <motion.article
+      initial={{ clipPath: "inset(0 0 100% 0)", y: 40 }}
+      whileInView={{ clipPath: "inset(0 0 0% 0)", y: 0 }}
+      viewport={{ once: true, margin: "-60px" }}
+      transition={{ duration: 0.8, delay: (i % 3) * 0.1, ease }}
+      className={"group rounded-3xl overflow-hidden flex flex-col h-full " + (oscuro ? "bg-[#101214] text-[#f1ece1]" : "bg-white text-[#101214]")}
+    >
+      <div className="h-48 overflow-hidden grid place-items-center text-6xl bg-[#ff5a1f]/20">
+        {p.imagen_url ? <img src={p.imagen_url} alt={p.nombre} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" /> : ICONO[p.categoria] || "🛠️"}
       </div>
       <div className="p-5 flex flex-col flex-1">
-        <span className="text-xs text-cian">{p.categoria}</span>
-        <h3 className="text-lg font-bold mt-1">{p.nombre}</h3>
-        <p className="text-sm text-slate-400 mt-1 flex-1">{p.descripcion}</p>
+        <span className="text-xs font-bold text-[#ff5a1f]">{p.categoria}</span>
+        <h3 className="font-display text-2xl mt-1">{p.nombre}</h3>
+        <p className="text-sm opacity-70 mt-1 flex-1">{p.descripcion}</p>
         <div className="flex justify-between items-center mt-4 gap-3">
-          <b className="text-lg">{p.precio || "Consultar"}</b>
-          <button onClick={() => accion(p)} className="px-4 py-1.5 rounded-full bg-cian text-black text-sm font-semibold">{boton}</button>
+          <b className="text-xl">{p.precio || "Consultar"}</b>
+          <button onClick={() => accion(p)} className="px-4 py-2 rounded-full bg-[#ff5a1f] text-[#101214] text-sm font-bold">{boton}</button>
         </div>
       </div>
     </motion.article>
   );
 }
 
-function Grilla({ tabla, tipo, boton, prefijo, vacio }) {
-  const l = useDatos(tabla, tipo);
-  const [cat, setCat] = useState("Todos");
-  if (!l) return <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-10">{[0, 1, 2].map((n) => <div key={n} className="card h-72 animate-pulse" />)}</div>;
-  if (!l.length) return <p className="mt-10 text-slate-400">{vacio}</p>;
-  const cats = ["Todos", ...new Set(l.map((p) => p.categoria))];
+// Servicios: la sección se queda fija y al bajar las tarjetas avanzan hacia el lado
+function Servicios() {
+  const l = useDatos("servicios");
+  const box = useRef(null);
+  const row = useRef(null);
+  const [dx, setDx] = useState(0);
+  const { scrollYProgress: p } = useScroll({ target: box, offset: ["start start", "end end"] });
+  const x = useTransform(p, [0, 1], [0, -dx]);
+  const fantasma = useTransform(p, [0, 1], ["8%", "-35%"]);
+  useEffect(() => {
+    if (!l || !row.current) return;
+    const m = () => setDx(Math.max(0, row.current.scrollWidth - window.innerWidth));
+    m();
+    window.addEventListener("resize", m);
+    return () => window.removeEventListener("resize", m);
+  }, [l]);
   return (
-    <>
-      {cats.length > 2 && (
-        <div className="flex gap-2 flex-wrap mt-8">
-          {cats.map((c) => <button key={c} onClick={() => setCat(c)} className={"px-4 py-1.5 rounded-full border text-sm " + (cat === c ? "bg-cian text-black border-cian" : "border-white/20")}>{c}</button>)}
+    <section id="servicios" ref={box} style={{ height: `calc(100svh + ${dx}px)` }} className="relative bg-[#ff5a1f] text-[#101214]">
+      <div className="sticky top-0 h-[100svh] overflow-hidden flex flex-col justify-center">
+        <motion.div style={{ x: fantasma }} className="absolute top-16 left-0 font-display text-[24vw] leading-none whitespace-nowrap opacity-15 select-none pointer-events-none">Reparaciones</motion.div>
+        <div className="relative px-6 max-w-6xl w-full mx-auto">
+          <h2 className="font-display text-4xl md:text-6xl">Reparaciones con precio claro</h2>
+          <p className="mt-2 max-w-md font-semibold">Elige el servicio y te confirmamos el precio final antes de empezar.</p>
         </div>
-      )}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
-        {l.filter((p) => cat === "Todos" || p.categoria === cat).map((p, i) => (
-          <Tarjeta key={p.id} p={p} i={i} boton={boton} accion={(x) => preguntar({ nombre: x.nombre, categoria: prefijo })} />
-        ))}
+        {!l ? <div className="px-6 mt-8"><div className="h-72 w-72 rounded-3xl bg-black/20 animate-pulse" /></div>
+          : !l.length ? <p className="px-6 mt-8 font-semibold">Estamos preparando la lista de servicios.</p>
+          : (
+            <motion.div ref={row} style={{ x }} className="relative flex gap-6 px-6 w-max mt-8 will-change-transform">
+              {l.map((s, n) => (
+                <div key={s.id} className="w-[78vw] md:w-[30vw] shrink-0">
+                  <Tarjeta p={s} i={n} oscuro boton="Solicitar" accion={(v) => preguntar({ nombre: v.nombre, categoria: "Servicio" })} />
+                </div>
+              ))}
+            </motion.div>
+          )}
       </div>
-    </>
+    </section>
+  );
+}
+
+function Catalogo() {
+  const l = useDatos("productos", "catalogo");
+  const [cat, setCat] = useState("Todos");
+  const ref = useRef(null);
+  const { scrollYProgress: p } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  const fantasma = useTransform(p, [0, 1], ["25%", "-45%"]);
+  const cats = l ? ["Todos", ...new Set(l.map((x) => x.categoria))] : [];
+  return (
+    <section id="catalogo" ref={ref} className="relative overflow-hidden bg-[#f1ece1] text-[#101214] px-6 py-28">
+      <motion.div style={{ x: fantasma }} className="absolute top-8 left-0 font-display text-[22vw] leading-none whitespace-nowrap text-[#101214]/10 select-none pointer-events-none">Catálogo de equipos</motion.div>
+      <div className="relative max-w-6xl mx-auto">
+        <h2 className="font-display text-5xl md:text-7xl max-w-3xl">Equipos para tu hogar o negocio</h2>
+        {cats.length > 2 && (
+          <div className="flex gap-2 flex-wrap mt-8">
+            {cats.map((c) => <button key={c} onClick={() => setCat(c)} className={"px-4 py-1.5 rounded-full border-2 text-sm font-bold " + (cat === c ? "bg-[#101214] text-[#f1ece1] border-[#101214]" : "border-[#101214]/30")}>{c}</button>)}
+          </div>
+        )}
+        {!l ? <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-10">{[0, 1, 2].map((n) => <div key={n} className="h-72 rounded-3xl bg-black/10 animate-pulse" />)}</div>
+          : !l.length ? <p className="mt-10 font-semibold">Pronto agregaremos equipos al catálogo.</p>
+          : (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-10">
+              {l.filter((x) => cat === "Todos" || x.categoria === cat).map((x, n) => (
+                <div key={x.id} className={n % 3 === 1 ? "md:mt-14" : ""}>
+                  <Tarjeta p={x} i={n} boton="Consultar" accion={(v) => preguntar({ nombre: v.nombre, categoria: "Catálogo" })} />
+                </div>
+              ))}
+            </div>
+          )}
+      </div>
+    </section>
+  );
+}
+
+// Tienda: carrusel que se desliza con el dedo
+function Tienda() {
+  const l = useDatos("productos", "marketplace");
+  return (
+    <section id="tienda" className="bg-[#ffd23f] text-[#101214] py-28">
+      <div className="px-6 max-w-6xl mx-auto">
+        <h2 className="font-display text-5xl md:text-7xl">Tienda oficial</h2>
+        <p className="mt-2 font-semibold max-w-md">Solo productos de Refrigeración Enterprise, sin vendedores externos.</p>
+      </div>
+      {!l ? <div className="px-6 mt-10"><div className="h-72 w-72 rounded-3xl bg-black/10 animate-pulse" /></div>
+        : !l.length ? <p className="px-6 max-w-6xl mx-auto mt-10 font-semibold">Muy pronto publicaremos los productos de la tienda.</p>
+        : (
+          <div className="mt-10 flex gap-5 overflow-x-auto snap-x snap-mandatory px-6 pb-6 sin-barra">
+            {l.map((x, n) => (
+              <div key={x.id} className="snap-center shrink-0 w-[78vw] md:w-[26rem]">
+                <Tarjeta p={x} i={n} oscuro boton="Comprar" accion={(v) => preguntar({ nombre: v.nombre, categoria: "Compra en tienda" })} />
+              </div>
+            ))}
+          </div>
+        )}
+    </section>
   );
 }
 
@@ -168,17 +211,18 @@ function Resenas() {
     if (!error) setOk(true);
   }
   return (
-    <>
+    <section className="px-6 py-24 max-w-6xl mx-auto">
+      <h2 className="font-display text-4xl md:text-6xl">Lo que dicen nuestros clientes</h2>
       <div className="grid md:grid-cols-3 gap-5 mt-10">
         {l.map((r) => (
-          <motion.div key={r.id} {...rev} className="card p-5">
-            <div className="text-yellow-300">{"★".repeat(r.calificacion)}</div>
-            <p className="text-sm mt-2 text-slate-300">{r.comentario}</p>
+          <div key={r.id} className="card p-5">
+            <div className="text-[#ffd23f]">{"★".repeat(r.calificacion)}</div>
+            <p className="text-sm mt-2 opacity-80">{r.comentario}</p>
             <b className="block mt-3 text-cian text-sm">{r.nombre}</b>
-          </motion.div>
+          </div>
         ))}
       </div>
-      {!l.length && <p className="mt-6 text-slate-400">Sé el primero en dejar tu reseña.</p>}
+      {!l.length && <p className="mt-6 opacity-70">Sé el primero en dejar tu reseña.</p>}
       {ok ? <p className="mt-8 text-cian">¡Gracias! Tu reseña se publicará cuando sea aprobada.</p> : (
         <form onSubmit={enviar} className="glass p-5 mt-8 max-w-xl space-y-3">
           <b>Deja tu reseña</b>
@@ -187,10 +231,10 @@ function Resenas() {
             {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{"★".repeat(n)}</option>)}
           </select>
           <textarea required rows={3} placeholder="Cuéntanos tu experiencia" value={f.comentario} onChange={(e) => setF({ ...f, comentario: e.target.value })} />
-          <button className="px-6 py-2.5 rounded-xl bg-cian text-black font-semibold">Publicar reseña</button>
+          <button className="px-6 py-2.5 rounded-xl bg-cian text-black font-bold">Publicar reseña</button>
         </form>
       )}
-    </>
+    </section>
   );
 }
 
@@ -198,34 +242,21 @@ export default function App() {
   const [login, setLogin] = useState(false);
   const [admin, setAdmin] = useState(false);
   useEffect(() => { supabase.auth.getSession().then(({ data }) => setAdmin(!!data.session)); }, []);
-  useTema(admin);
   if (admin) {
-    return (
-      <MotionConfig reducedMotion="user">
-        <Fondo />
-        <Admin salir={async () => { await supabase.auth.signOut(); setAdmin(false); }} />
-      </MotionConfig>
-    );
+    return <Admin salir={async () => { await supabase.auth.signOut(); setAdmin(false); }} />;
   }
   return (
     <MotionConfig reducedMotion="user">
-      <Fondo /><Progreso /><Nav />
+      <Progreso /><Nav />
       <main>
         <Hero />
-        <Marquee />
-        <Seccion id="servicios" tema="atardecer" titulo="Reparaciones con precio claro" sub="Elige el servicio que necesitas y te confirmamos el precio final antes de empezar.">
-          <Grilla tabla="servicios" boton="Solicitar" prefijo="Servicio" vacio="Estamos preparando la lista de servicios." />
-        </Seccion>
-        <Seccion id="catalogo" tema="oceano" titulo="Catálogo de equipos" sub="Equipos de alta eficiencia para tu hogar, negocio o industria.">
-          <Grilla tabla="productos" tipo="catalogo" boton="Consultar" prefijo="Catálogo" vacio="Pronto agregaremos equipos al catálogo." />
-        </Seccion>
-        <Seccion id="tienda" tema="lima" titulo="Tienda oficial" sub="Solo productos de Refrigeración Enterprise, sin vendedores externos.">
-          <Grilla tabla="productos" tipo="marketplace" boton="Comprar" prefijo="Compra en tienda" vacio="Muy pronto publicaremos los productos de la tienda." />
-        </Seccion>
-        <div data-tema="rosa"><SolicitudNueva /></div>
-        <Seccion id="resenas" tema="rosa" titulo="Lo que dicen nuestros clientes">
+        <Servicios />
+        <Catalogo />
+        <Tienda />
+        <div className="bg-[#101214]">
+          <SolicitudNueva />
           <Resenas />
-        </Seccion>
+        </div>
       </main>
       <Footer abrirAdmin={() => setLogin(true)} />
       {login && <Login cerrar={() => setLogin(false)} entrar={() => { setLogin(false); setAdmin(true); }} />}
