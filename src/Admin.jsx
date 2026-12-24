@@ -145,6 +145,17 @@ function ResenasAdmin() {
   );
 }
 
+async function respaldo() {
+  const tablas = ["productos", "servicios", "clientes", "trabajos", "solicitudes", "resenas", "reportes", "pedidos"];
+  const datos = {};
+  for (const t of tablas) { const { data } = await supabase.from(t).select("*"); datos[t] = data || []; }
+  const blob = new Blob([JSON.stringify(datos, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "respaldo-" + new Date().toISOString().slice(0, 10) + ".json";
+  a.click();
+}
+
 export default function Admin({ salir }) {
   const [tab, setTab] = useState("Catálogo");
   const V = {
@@ -160,7 +171,7 @@ export default function Admin({ salir }) {
     <div className="p-4 max-w-4xl mx-auto">
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-extrabold text-cian">Panel de administración</h1>
-        <button onClick={salir} className={btn}>Salir</button>
+        <div className="flex gap-2"><button onClick={respaldo} className={btn}>Respaldo</button><button onClick={salir} className={btn}>Salir</button></div>
       </div>
       <div className="flex gap-2 mt-4 overflow-x-auto pb-2">
         {Object.keys(V).map((t) => (
